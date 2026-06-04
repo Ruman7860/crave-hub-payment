@@ -9,7 +9,10 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.enableCors({
-    origin: process.env.FRONTEND_URL!,
+    origin: [
+      process.env.FRONTEND_URL!,
+      // Allow any origin for webhook endpoints (they use signature verification, not CORS)
+    ],
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     credentials: true,
   });
@@ -22,7 +25,9 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 4003);
+  const port = process.env.PORT ?? 4003;
+  await app.listen(port);
+  console.log(`Payment service running on port ${port}`);
 }
 
 void bootstrap();

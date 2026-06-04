@@ -5,7 +5,7 @@ import { PrismaService } from 'prisma/prisma.service';
 export class ProcessedEventsService {
   private readonly logger = new Logger(ProcessedEventsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async isProcessed(eventId: string): Promise<boolean> {
     const existing = await this.prisma.processedEvent.findUnique({

@@ -9,9 +9,15 @@ export class WebhookController {
   @Post('razorpay')
   async handleRazorpayWebhook(
     @Req() req: Request,
+    @RawBody() rawBody: Buffer,
     @Headers('x-razorpay-signature') signature: string,
   ) {
-    return this.webhookService.handleRazorpayWebhook(req.body, signature);
+    console.log('WEBHOOK HIT => ', JSON.stringify(req.body));
+    return this.webhookService.handleRazorpayWebhook(
+      req.body,
+      rawBody,
+      signature,
+    );
   }
 
   @Post('stripe')

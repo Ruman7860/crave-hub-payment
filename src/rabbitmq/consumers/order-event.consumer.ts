@@ -21,7 +21,7 @@ export class OrderEventConsumer implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly processedEventsService: ProcessedEventsService,
     private readonly providerFactory: PaymentProviderFactory,
-  ) {}
+  ) { }
 
   async onModuleInit() {
     await this.rabbitmqService.subscribe(

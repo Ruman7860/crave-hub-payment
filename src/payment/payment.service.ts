@@ -15,7 +15,7 @@ export class PaymentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly providerFactory: PaymentProviderFactory,
-  ) {}
+  ) { }
 
   async createPayment(dto: CreatePaymentDto) {
     this.logger.log(`Creating payment for orderId: ${dto.orderId}`);

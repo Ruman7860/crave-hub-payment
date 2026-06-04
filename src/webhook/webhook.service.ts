@@ -14,20 +14,24 @@ export class WebhookService {
     private readonly providerFactory: PaymentProviderFactory,
   ) {}
 
-  async handleRazorpayWebhook(body: any, signature: string) {
-    this.logger.log('Processing Razorpay webhook');
+  async handleRazorpayWebhook(body: any, rawBody: Buffer, signature: string) {
+    this.logger.log('Processing Razorpay webhook', JSON.stringify(body));
 
     const webhookSecret = this.configService.get<string>(
       'RAZORPAY_WEBHOOK_SECRET',
       '',
     );
 
+    // Use the raw body string for signature verification
+    // Razorpay signs the exact raw bytes, not JSON.stringify(parsed body)
     const provider = this.providerFactory.getProvider('RAZORPAY');
     const isValid = provider.verifyWebhookSignature({
-      body,
+      body: rawBody.toString('utf8'),
       signature,
       secret: webhookSecret,
     });
+
+    console.log('WEBHOOK VALID => ', isValid);
 
     // Log webhook regardless of validity
     const webhookLog = await this.prisma.webhookLog.create({
@@ -40,6 +44,8 @@ export class WebhookService {
         isValid,
       },
     });
+
+    console.log('WEBHOOK LOG => ', webhookLog);
 
     if (!isValid) {
       this.logger.warn('Invalid Razorpay webhook signature');
@@ -61,6 +67,8 @@ export class WebhookService {
       where: { providerEventId },
     });
 
+    console.log('Existing Event => ', JSON.stringify(existingEvent));
+
     if (existingEvent) {
       this.logger.warn(
         `Razorpay event already processed: ${providerEventId}`,
@@ -70,10 +78,14 @@ export class WebhookService {
 
     const razorpayOrderId = paymentEntity.order_id;
 
+    console.log('Razorpay Order ID => ', razorpayOrderId);
+
     // Find payment by providerOrderId
     const payment = await this.prisma.payment.findFirst({
       where: { providerOrderId: razorpayOrderId },
     });
+
+    console.log('Payment => ', JSON.stringify(payment));
 
     if (!payment) {
       this.logger.warn(
@@ -83,6 +95,7 @@ export class WebhookService {
     }
 
     if (eventType === 'payment.authorized' || eventType === 'payment.captured') {
+      console.log('Payment Authorized or Captured');
       // Verify amount matches
       if (paymentEntity.amount !== payment.amount) {
         this.logger.error(
@@ -136,6 +149,7 @@ export class WebhookService {
     }
 
     if (eventType === 'payment.failed') {
+      console.log('Payment Failed');
       await this.prisma.$transaction([
         this.prisma.payment.update({
           where: { id: payment.id },

@@ -49,9 +49,15 @@ export class RazorpayStrategy implements PaymentProviderStrategy {
 
   verifyWebhookSignature(params: WebhookSignatureParams): boolean {
     try {
+      // params.body is the raw body string from the HTTP request
+      const bodyString =
+        typeof params.body === 'string'
+          ? params.body
+          : JSON.stringify(params.body);
+
       const expectedSignature = crypto
         .createHmac('sha256', params.secret)
-        .update(JSON.stringify(params.body))
+        .update(bodyString)
         .digest('hex');
 
       return expectedSignature === params.signature;
